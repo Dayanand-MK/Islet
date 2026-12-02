@@ -71,6 +71,23 @@ test("a rendered file id never serves a different file after the shelf changes",
   } finally { pd.stop(); }
 });
 
+test("Phone drop lists files but excludes shelf folders", { skip: !lan }, async () => {
+  const d = fs.mkdtempSync(os.tmpdir() + "/pd");
+  fs.writeFileSync(d + "/notes.txt", "Notes");
+  fs.mkdirSync(d + "/folder");
+
+  const shelf = [
+    { name: "notes.txt", path: d + "/notes.txt" },
+    { name: "folder", path: d + "/folder" }
+  ];
+
+  const url = await pd.start({ dir: d + "/up", shelf: () => shelf, onFile() {} });
+  try {
+    const [code, body] = await signed(url, "list").get();
+    assert.strictEqual(code, 200);
+    assert.deepStrictEqual(JSON.parse(body).map(f => f.name), ["notes.txt"]);
+  } finally { pd.stop(); }
+});
 test("an aborted authenticated upload leaves no partial file", { skip: !lan }, async () => {
   const d = fs.mkdtempSync(os.tmpdir() + "/pd");
   let calls = 0;
